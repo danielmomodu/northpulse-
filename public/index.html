@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NorthPulse</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── LIGHT VARS ── */
+    :root {
+      --navy:      #2C1810;   /* header / footer / navbar bg */
+      --navy-lt:   #3D2015;   /* nav-links bar bg            */
+      --accent:    #F5A623;   /* gold — logo, spinner, dots  */
+      --active:    #E8692A;   /* warm orange — nav active, hovers, focus */
+      --link:      #D4651A;   /* terracotta — "Read more"    */
+      --brown:     #3D1F10;   /* editorial headings          */
+      --bg:        #FDF6F0;   /* warm off-white page bg      */
+      --card-bg:   #FFFFFF;
+      --text:      #1A0800;   /* warm near-black             */
+      --muted:     #7A5C4F;   /* warm brown-grey             */
+      --border:    #EDD9CC;   /* warm light border           */
+      --tag-bg:    #FDE8D8;   /* peach badge bg              */
+      --tag-text:  #8B3A1A;   /* deep brown badge text       */
+      --input-bg:  #FDF6F0;
+      --radius:    10px;
+      --shadow:    0 1px 3px rgba(44,24,16,.08), 0 4px 12px rgba(44,24,16,.06);
+    }
+
+    /* ── DARK VARS ── */
+    html.dark {
+      --bg:       #1A0F08;   /* deep charcoal-brown */
+      --card-bg:  #2A1810;
+      --text:     #F5E6D8;
+      --muted:    #B09080;
+      --border:   #4A2F20;
+      --tag-bg:   #3D1F10;
+      --tag-text: #F5A623;
+      --input-bg: #1A0F08;
+      --shadow:   0 1px 3px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.25);
+    }
+    html.dark .section-title,
+    html.dark .page-title  { color: #F5E6D8; }
+    html.dark .meta-source { color: #D4A898; }
+    html.dark .feed-item:hover { box-shadow: 0 4px 18px rgba(0,0,0,.4); }
+    html.dark .card:hover      { box-shadow: 0 6px 24px rgba(0,0,0,.5); border-color: var(--active); }
+    html.dark .error-msg { background:#450a0a; border-color:#991b1b; color:#fca5a5; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background .2s, color .2s;
+    }
+
+    /* ══ HEADER ══════════════════════════════════════════════════════════════ */
+    header {
+      background: var(--navy);
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      box-shadow: 0 2px 12px rgba(0,0,0,.4);
+    }
+
+    .nav-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px;
+      height: 56px;
+    }
+
+    .logo {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -.8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .logo span { color: var(--accent); }
+
+    /* search */
+    .search-wrap {
+      flex: 1;
+      max-width: 440px;
+      position: relative;
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      opacity: .45;
+      font-size: .85rem;
+    }
+    .search-input {
+      width: 100%;
+      padding: 7px 14px 7px 34px;
+      border-radius: 20px;
+      border: 1px solid rgba(253,246,240,.22);
+      background: rgba(253,246,240,.12);
+      color: #fff;
+      font-size: .85rem;
+      outline: none;
+      transition: background .2s, border-color .2s;
+    }
+    .search-input::placeholder { color: rgba(253,246,240,.45); }
+    .search-input:focus { background: rgba(253,246,240,.2); border-color: var(--active); }
+
+    /* right cluster */
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    .time-badge { font-size: .72rem; color: #D4B8A0; white-space: nowrap; }
+    .dark-toggle {
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 8px;
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: .95rem;
+      line-height: 1;
+      color: #fff;
+      transition: background .15s;
+    }
+    .dark-toggle:hover { background: rgba(255,255,255,.2); }
+
+    /* nav links bar */
+    .nav-links {
+      background: var(--navy-lt);
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      white-space: nowrap;
+      border-top: 1px solid rgba(255,255,255,.07);
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-links a {
+      display: inline-block;
+      padding: 9px 15px;
+      color: #cbd5e1;
+      font-size: .82rem;
+      font-weight: 500;
+      letter-spacing: .3px;
+      cursor: pointer;
+      transition: color .15s, background .15s;
+    }
+    .nav-links a:hover,
+    .nav-links a.active { color: var(--active); background: rgba(255,255,255,.06); }
+
+    /* ══ LAYOUT ══════════════════════════════════════════════════════════════ */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 16px 60px;
+    }
+
+    /* section header */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 32px 0 14px;
+    }
+    .section-header:first-child { margin-top: 0; }
+    .section-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--brown);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      letter-spacing: .9px;
+    }
+    .section-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 18px;
+      background: var(--active);
+      border-radius: 2px;
+    }
+    .see-more {
+      font-size: .8rem;
+      color: var(--active);
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 10px;
+      border: 1px solid var(--active);
+      border-radius: 20px;
+      transition: background .15s, color .15s;
+    }
+    .see-more:hover { background: var(--active); color: #fff; }
+
+    /* ══ CARDS — base grid (search results, etc.) ═══════════════════════════ */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    /* ══ CARDS — horizontal scroll row (homepage only) ═══════════════════════ */
+    .card-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      /* scrollbar hidden by default, revealed on hover */
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+      transition: scrollbar-color .25s;
+    }
+    .card-row:hover          { scrollbar-color: var(--border) transparent; }
+    .card-row::-webkit-scrollbar       { height: 4px; }
+    .card-row::-webkit-scrollbar-track { background: transparent; }
+    .card-row::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px;
+                                         transition: background .25s; }
+    .card-row:hover::-webkit-scrollbar-thumb { background: var(--border); }
+
+    /* compact card overrides — fixed width, no excerpt, meta pinned to bottom */
+    .card-row .card           { flex: 0 0 280px; min-height: 0; }
+    .card-row .card .card-title {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-row .card .card-meta { margin-top: auto; }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid var(--border);
+      transition: transform .15s, box-shadow .15s, background .2s, border-color .2s;
+      cursor: pointer;
+      min-height: 200px;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 6px 24px rgba(44,24,16,.15); border-color: var(--active); }
+
+    .card-tag {
+      display: inline-block;
+      background: var(--tag-bg);
+      color: var(--tag-text);
+      font-size: .7rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+      align-self: flex-start;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .card-excerpt {
+      font-size: .85rem;
+      color: var(--muted);
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-source-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .card-favicon { width: 14px; height: 14px; border-radius: 2px; flex-shrink: 0; }
+    .card-source {
+      font-size: .74rem;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-time { font-size: .72rem; color: #B09080; white-space: nowrap; flex-shrink: 0; }
+
+    /* card bottom row: read + discuss */
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .card-read {
+      font-size: .8rem;
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .card-read:hover { text-decoration: underline; }
+
+    /* ══ DISCUSS BUTTON ══════════════════════════════════════════════════════ */
+    .discuss-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: .74rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color .15s, color .15s, background .15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .discuss-btn:hover { border-color: var(--active); color: var(--active); }
+    .discuss-btn.open  { border-color: var(--active); color: var(--active); background: var(--tag-bg); }
+
+    /* ══ COMMENT PANEL ═══════════════════════════════════════════════════════ */
+    .comment-panel {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 4px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .comment-panel.open { display: flex; }
+
+    .comment-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+    }
+    .comment-list::-webkit-scrollbar { width: 4px; }
+    .comment-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .c-empty {
+      font-size: .82rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 6px 0;
+    }
+
+    .c-item {
+      padding: 8px 10px;
+      background: var(--input-bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .c-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .c-item-name { font-size: .75rem; font-weight: 700; color: var(--text); }
+    .c-item-time { font-size: .68rem; color: var(--muted); white-space: nowrap; }
+    .c-item-text { font-size: .82rem; color: var(--muted); line-height: 1.5; word-break: break-word; }
+
+    .comment-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .c-name, .c-text {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: .82rem;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color .15s;
+      resize: none;
+      width: 100%;
+    }
+    .c-name:focus, .c-text:focus { border-color: var(--active); }
+    .c-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .c-submit {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-size: .8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .c-submit:hover { opacity: .85; }
+
+    /* ══ FEED LIST (category page) ═══════════════════════════════════════════ */
+    .feed-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .feed-item {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: box-shadow .15s, background .2s, border-color .2s;
+    }
+    .feed-item:hover { box-shadow: 0 4px 18px rgba(0,0,0,.1); }
+
+    .feed-item-title { font-size: 1rem; font-weight: 700; line-height: 1.4; color: var(--text); }
+    .feed-item-title a { color: inherit; text-decoration: none; }
+    .feed-item-title a:hover { color: var(--link); }
+
+    .feed-item-excerpt { font-size: .85rem; color: var(--muted); line-height: 1.55; }
+
+    .feed-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .meta-source-wrap { display: flex; align-items: center; gap: 5px; }
+    .meta-favicon { width: 13px; height: 13px; border-radius: 2px; flex-shrink: 0; }
+    .meta-source { font-size: .75rem; font-weight: 700; color: var(--brown); }
+    .meta-time   { font-size: .75rem; color: #B09080; }
+    .meta-link   { font-size: .75rem; color: var(--link); font-weight: 600; text-decoration: none; }
+    .meta-link:hover { text-decoration: underline; }
+
+    /* ══ PAGE TITLE ══════════════════════════════════════════════════════════ */
+    .page-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--brown);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .page-title .dot {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .search-count { font-size: .9rem; font-weight: 500; color: var(--muted); }
+
+    /* ══ SPINNER / STATES ════════════════════════════════════════════════════ */
+    .spinner-wrap { display: flex; justify-content: center; padding: 60px 0; }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-msg {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      font-size: .9rem;
+    }
+    .empty-msg { color: var(--muted); font-size: .9rem; padding: 20px 0; text-align: center; }
+
+    /* ══ FOOTER ══════════════════════════════════════════════════════════════ */
+    footer {
+      background: var(--navy);
+      color: #C4A882;
+      text-align: center;
+      padding: 22px;
+      font-size: .78rem;
+    }
+
+    /* ══ RESPONSIVE ══════════════════════════════════════════════════════════ */
+    @media (max-width: 640px) {
+      .search-wrap { max-width: none; }
+      .time-badge  { display: none; }
+      main { padding: 16px 10px 40px; }
+      .card-grid { grid-template-columns: 1fr; }
+      .page-title { font-size: 1.2rem; }
+    }
+    @media (max-width: 420px) {
+      .logo { font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav-top">
+    <span class="logo" onclick="navigate('home')">North<span>Pulse</span></span>
+    <div class="search-wrap">
+      <span class="search-icon">&#128269;</span>
+      <input type="search" id="searchInput" class="search-input"
+             placeholder="Search all stories…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="nav-right">
+      <span class="time-badge" id="lastUpdate">Loading feeds…</span>
+      <button class="dark-toggle" id="darkToggle" title="Toggle dark mode"
+              onclick="toggleDark()">🌙</button>
+    </div>
+  </div>
+  <nav class="nav-links" id="navLinks">
+    <a onclick="navigate('home')" data-page="home">Home</a>
+  </nav>
+</header>
+
+<main id="app">
+  <div class="spinner-wrap"><div class="spinner"></div></div>
+</main>
+
+<footer>&copy; 2026 NorthPulse &mdash; Aggregating the world's news every 20 minutes</footer>
+
+<script>
+  // ── Element refs ──────────────────────────────────────────────────────────
+  const app         = document.getElementById('app');
+  const navLinks    = document.getElementById('navLinks');
+  const lastUpdate  = document.getElementById('lastUpdate');
+  const searchInput = document.getElementById('searchInput');
+  const darkToggle  = document.getElementById('darkToggle');
+
+  let categories  = [];
+  let currentPage = 'home';
+  let allStories  = null;
+  let searchTimer = null;
+
+  // ── Dark mode ─────────────────────────────────────────────────────────────
+
+  function applyDark(on) {
+    document.documentElement.classList.toggle('dark', on);
+    darkToggle.textContent = on ? '☀️' : '🌙';
+  }
+  function toggleDark() {
+    const on = document.documentElement.classList.toggle('dark');
+    darkToggle.textContent = on ? '☀️' : '🌙';
+    try { localStorage.setItem('nb-dark', on ? '1' : '0'); } catch {}
+  }
+  // Apply before first paint
+  applyDark(localStorage.getItem('nb-dark') === '1');
+
+  // ── Comments (localStorage) ───────────────────────────────────────────────
+
+  const CKEY = 'nb-comments-v1';
+  let commenterName = '';
+  try { commenterName = localStorage.getItem('nb-commenter') || ''; } catch {}
+
+  function getAllComments() {
+    try { return JSON.parse(localStorage.getItem(CKEY) || '{}'); } catch { return {}; }
+  }
+  function getComments(link) {
+    return getAllComments()[link] || [];
+  }
+  function addComment(link, name, text) {
+    const all = getAllComments();
+    if (!all[link]) all[link] = [];
+    all[link].push({ name, text, time: Date.now() });
+    try { localStorage.setItem(CKEY, JSON.stringify(all)); } catch {}
+    return all[link];
+  }
+  function commentCountLabel(link) {
+    const n = getComments(link).length;
+    return n > 0 ? `💬 ${n}` : '💬 Discuss';
+  }
+
+  function renderCommentList(listEl, link) {
+    const comments = getComments(link);
+    if (!comments.length) {
+      listEl.innerHTML = '<p class="c-empty">No comments yet — start the discussion!</p>';
+      return;
+    }
+    listEl.innerHTML = comments.map(c => `
+      <div class="c-item">
+        <div class="c-item-header">
+          <span class="c-item-name">${escHtml(c.name)}</span>
+          <span class="c-item-time">${timeAgo(c.time)}</span>
+        </div>
+        <div class="c-item-text">${escHtml(c.text)}</div>
+      </div>`).join('');
+    // scroll to latest
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  // Close every open comment panel except `except` (pass null to close all)
+  function closeOtherPanels(except) {
+    document.querySelectorAll('.comment-panel.open').forEach(p => {
+      if (p === except) return;
+      p.classList.remove('open');
+      const host = p.closest('.card, .feed-item');
+      if (host) {
+        const btn = host.querySelector('.discuss-btn');
+        if (btn) { btn.textContent = commentCountLabel(p.dataset.link); btn.classList.remove('open'); }
+      }
+    });
+  }
+
+  // Global event handlers referenced by inline onclick
+  window.cardClick = function(event, el) {
+    if (event.target.closest('.comment-panel, .discuss-btn, .card-read, a, button')) return;
+    const link = el.dataset.link;
+    if (link && link !== '#') window.open(link, '_blank', 'noopener');
+  };
+
+  window.toggleComments = function(event, btn) {
+    event.stopPropagation();
+    const host  = btn.closest('.card, .feed-item');
+    const panel = host.querySelector('.comment-panel');
+    const link  = panel.dataset.link;
+    const isOpen = panel.classList.contains('open');
+
+    closeOtherPanels(panel);
+
+    if (isOpen) {
+      panel.classList.remove('open');
+      btn.textContent = commentCountLabel(link);
+      btn.classList.remove('open');
+    } else {
+      panel.classList.add('open');
+      btn.textContent = '✕ Close';
+      btn.classList.add('open');
+      renderCommentList(panel.querySelector('.comment-list'), link);
+      // Pre-fill saved name
+      const nameEl = panel.querySelector('.c-name');
+      if (nameEl && !nameEl.value) nameEl.value = commenterName;
+      panel.querySelector('.c-text').focus();
+    }
+  };
+
+  window.submitComment = function(event, submitBtn) {
+    event.stopPropagation();
+    const panel  = submitBtn.closest('.comment-panel');
+    const link   = panel.dataset.link;
+    const nameEl = panel.querySelector('.c-name');
+    const textEl = panel.querySelector('.c-text');
+
+    const name = nameEl.value.trim() || 'Anonymous';
+    const text = textEl.value.trim();
+    if (!text) { textEl.focus(); return; }
+
+    commenterName = name;
+    try { localStorage.setItem('nb-commenter', name); } catch {}
+
+    addComment(link, name, text);
+    textEl.value = '';
+    renderCommentList(panel.querySelector('.comment-list'), link);
+
+    // Keep button showing close
+    const host = panel.closest('.card, .feed-item');
+    const btn  = host && host.querySelector('.discuss-btn');
+    if (btn) { btn.textContent = '✕ Close'; btn.classList.add('open'); }
+  };
+
+  // ── Utilities ─────────────────────────────────────────────────────────────
+
+  function timeAgo(ts) {
+    if (!ts) return '';
+    const diff = Date.now() - new Date(ts).getTime();
+    if (isNaN(diff)) return '';
+    const m = Math.floor(diff / 60000);
+    if (m < 1)  return 'just now';
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    return `${Math.floor(h / 24)}d ago`;
+  }
+
+  function safeLink(url) {
+    try { return new URL(url).href; } catch { return '#'; }
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderSpinner() {
+    return '<div class="spinner-wrap"><div class="spinner"></div></div>';
+  }
+
+  function faviconImg(domain, cls) {
+    if (!domain) return '';
+    const src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=16`;
+    return `<img class="${cls}" src="${src}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+  }
+
+  // ── Card renderers ────────────────────────────────────────────────────────
+
+  function commentPanel(rawLink) {
+    return `
+      <div class="comment-panel" data-link="${escHtml(rawLink)}"
+           onclick="event.stopPropagation()">
+        <div class="comment-list"></div>
+        <div class="comment-form">
+          <input class="c-name" type="text" placeholder="Your name" maxlength="60"
+                 value="${escHtml(commenterName)}" onclick="event.stopPropagation()">
+          <textarea class="c-text" placeholder="Share your thoughts…"
+                    rows="2" maxlength="600"
+                    onclick="event.stopPropagation()"></textarea>
+          <div class="c-footer">
+            <button class="c-submit" onclick="submitComment(event, this)">Post</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // compact=true → no excerpt (used on homepage row cards)
+  function renderCard(item, compact = false) {
+    const ago      = timeAgo(item.pubDate);
+    const link     = safeLink(item.link);
+    const rawLink  = item.link || link;
+    const cLabel   = commentCountLabel(rawLink);
+
+    return `
+      <div class="card" data-link="${escHtml(rawLink)}" onclick="cardClick(event, this)">
+        <span class="card-tag">${escHtml(item.categoryLabel || item.category)}</span>
+        <div class="card-title">${escHtml(item.title)}</div>
+        ${!compact && item.excerpt ? `<div class="card-excerpt">${escHtml(item.excerpt)}</div>` : ''}
+        <div class="card-meta">
+          <span class="card-source-wrap">
+            ${faviconImg(item.faviconDomain, 'card-favicon')}
+            <span class="card-source">${escHtml(item.source)}</span>
+          </span>
+          ${ago ? `<span class="card-time">${ago}</span>` : ''}
+        </div>
+        <div class="card-actions">
+          <a class="card-read" href="${link}" target="_blank" rel="noopener"
+             onclick="event.stopPropagation()">Read more &rarr;</a>
+          <button class="discuss-btn" onclick="toggleComments(event, this)">${escHtml(cLabel)}</button>
+        </div>
+        ${commentPanel(rawLink)}
+      </div>`;
+  }
+
+  function renderFeedItem(item) {
+    const ago     = timeAgo(item.pubDate);
+    const link    = safeLink(item.link);
+    const rawLink = item.link || link;
+    const cLabel  = commentCountLabel(rawLink);
+
+    return `
+      <div class="feed-item">
+        <div class="feed-item-title">
+          <a href="${link}" target="_blank" rel="noopener">${escHtml(item.title)}</a>
+        </div>
+        ${item.excerpt ? `<div class="feed-item-excerpt">${escHtml(item.excerpt)}</div>` : ''}
+        <div class="feed-item-meta">
+          <span class="meta-source-wrap">
+            ${faviconImg(item.faviconDomain, 'meta-favicon')}
+            <span class="meta-source">${escHtml(item.source)}</span>
+          </span>
+          ${ago ? `<span class="meta-time">${ago}</span>` : ''}
+          <a class="meta-link" href="${link}" target="_blank" rel="noopener">Read more &rarr;</a>
+          <button class="discuss-btn" onclick="toggleComments(event, this)">${escHtml(cLabel)}</button>
+        </div>
+        ${commentPanel(rawLink)}
+      </div>`;
+  }
+
+  // ── Nav ───────────────────────────────────────────────────────────────────
+
+  function buildNav(cats) {
+    navLinks.innerHTML =
+      `<a onclick="navigate('home')" data-page="home">Home</a>` +
+      cats.map(c =>
+        `<a onclick="navigate('${c.id}')" data-page="${c.id}">${escHtml(c.label)}</a>`
+      ).join('');
+    highlightNav(currentPage);
+  }
+
+  function highlightNav(page) {
+    navLinks.querySelectorAll('a').forEach(a =>
+      a.classList.toggle('active', a.dataset.page === page)
+    );
+  }
+
+  // ── Search ────────────────────────────────────────────────────────────────
+
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(handleSearch, 220);
+  });
+
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { searchInput.value = ''; handleSearch(); searchInput.blur(); }
+  });
+
+  async function handleSearch() {
+    const q = searchInput.value.trim().toLowerCase();
+
+    if (!q) {
+      highlightNav(currentPage);
+      if (currentPage === 'home') renderHome(); else renderCategory(currentPage);
+      return;
+    }
+
+    navLinks.querySelectorAll('a').forEach(a => a.classList.remove('active'));
+
+    if (!allStories) {
+      app.innerHTML = renderSpinner();
+      try {
+        const res = await fetch('/api/all');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        allStories = await res.json();
+      } catch (e) {
+        app.innerHTML = `<div class="error-msg">Search unavailable: ${e.message}</div>`;
+        return;
+      }
+    }
+
+    const results = allStories.filter(item => {
+      const hay = `${item.title} ${item.excerpt} ${item.source} ${item.categoryLabel}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    app.innerHTML = `
+      <div class="page-title">
+        <span class="dot"></span>
+        Results for &ldquo;${escHtml(q)}&rdquo;
+        <span class="search-count">(${results.length} found)</span>
+      </div>
+      ${results.length
+        ? `<div class="card-grid">${results.slice(0, 60).map(renderCard).join('')}</div>`
+        : `<div class="empty-msg">No stories match &ldquo;${escHtml(q)}&rdquo;.</div>`}`;
+  }
+
+  // ── Pages ─────────────────────────────────────────────────────────────────
+
+  async function renderHome() {
+    app.innerHTML = renderSpinner();
+    try {
+      const res = await fetch('/api/home');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const sections = await res.json();
+      lastUpdate.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+
+      if (!sections.length) {
+        app.innerHTML = `<div class="error-msg">No feeds available right now. Check back soon.</div>`;
+        return;
+      }
+
+      app.innerHTML = sections.map(section => `
+        <div class="section-header">
+          <h2 class="section-title">${escHtml(section.label)}</h2>
+          <span class="see-more" onclick="navigate('${section.id}')">See all &rarr;</span>
+        </div>
+        <div class="card-row">
+          ${section.items.length
+            ? section.items.map(item => renderCard(item, true)).join('')
+            : `<div class="empty-msg">No stories available.</div>`}
+        </div>`).join('');
+    } catch (e) {
+      app.innerHTML = `<div class="error-msg">Failed to load news: ${e.message}</div>`;
+    }
+  }
+
+  async function renderCategory(id) {
+    app.innerHTML = renderSpinner();
+    try {
+      const res = await fetch(`/api/category/${id}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      lastUpdate.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+
+      app.innerHTML = `
+        <div class="page-title"><span class="dot"></span>${escHtml(data.label)} News</div>
+        <div class="feed-list">
+          ${data.items.length
+            ? data.items.map(renderFeedItem).join('')
+            : `<div class="empty-msg">No stories available for this category.</div>`}
+        </div>`;
+    } catch (e) {
+      app.innerHTML = `<div class="error-msg">Failed to load ${id}: ${e.message}</div>`;
+    }
+  }
+
+  // ── Router ────────────────────────────────────────────────────────────────
+
+  function navigate(page) {
+    closeOtherPanels(null);
+    searchInput.value = '';
+    allStories = null;
+    currentPage = page;
+    highlightNav(page);
+    history.pushState({ page }, '', page === 'home' ? '/' : `/category/${page}`);
+    if (page === 'home') renderHome(); else renderCategory(page);
+  }
+
+  window.addEventListener('popstate', e => {
+    const page = e.state?.page || 'home';
+    currentPage = page;
+    searchInput.value = '';
+    highlightNav(page);
+    if (page === 'home') renderHome(); else renderCategory(page);
+  });
+
+  // ── Auto-refresh every 20 min ──────────────────────────────────────────────
+
+  setInterval(() => {
+    if (searchInput.value.trim()) return; // don't disrupt search
+    allStories = null;
+    if (currentPage === 'home') renderHome();
+    else renderCategory(currentPage);
+  }, 20 * 60 * 1000);
+
+  // ── Boot ──────────────────────────────────────────────────────────────────
+
+  (async () => {
+    try {
+      const res = await fetch('/api/categories');
+      categories = await res.json();
+      buildNav(categories);
+    } catch (e) {
+      console.error('Could not load categories', e);
+    }
+
+    const urlPath = window.location.pathname;
+    const match   = urlPath.match(/^\/category\/([^/]+)/);
+    if (match) {
+      currentPage = match[1];
+      highlightNav(currentPage);
+      renderCategory(currentPage);
+    } else {
+      renderHome();
+    }
+  })();
+</script>
+</body>
+</html>
